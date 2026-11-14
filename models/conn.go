@@ -22,6 +22,7 @@ func GetDB() *Database {
 func CloseDB() {
 	if db != nil {
 		_ = goent.Close(db)
+		db = nil
 	}
 }
 

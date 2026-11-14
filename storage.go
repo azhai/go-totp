@@ -20,9 +20,19 @@ func InitDB(dbPath string) (*Storage, error) {
 	return &Storage{db: db}, nil
 }
 
+// Close releases the connection this Storage owns. models keeps a package-level
+// handle for its convenience helpers; only clear that one when it is the same
+// database, otherwise a second Storage (tests, or a second TOTP instance in the
+// same process) would close a handle that still belongs to someone else.
 func (s *Storage) Close() error {
-	models.CloseDB()
-	return nil
+	if s == nil || s.db == nil {
+		return nil
+	}
+	if models.GetDB() == s.db {
+		models.CloseDB()
+		return nil
+	}
+	return goent.Close(s.db)
 }
 
 func (s *Storage) SaveBinding(binding *models.Binding) error {
@@ -152,6 +162,25 @@ func (s *Storage) CleanExpiredUsedCodes() error {
 
 func (s *Storage) SaveAuditLog(log *models.AuditLog) error {
 	return s.db.AuditLog.Insert().One(log)
+}
+
+// GetSetting reads one deployment-level setting from the TOTP database.
+// An absent key is not an error: callers generate and store a value instead.
+func (s *Storage) GetSetting(name string) (string, error) {
+	row, err := s.db.Setting.Select().Where("k = ?", name).One()
+	if err != nil {
+		if isNoRowsError(err) {
+			return "", nil
+		}
+		return "", err
+	}
+	return row.V, nil
+}
+
+// PutSetting stores one deployment-level setting in the TOTP database.
+func (s *Storage) PutSetting(name, value string) error {
+	return s.db.Upsert("totp_settings",
+		[]string{"k", "v"}, []string{"k"}, name, value)
 }
 
 func isNoRowsError(err error) bool {

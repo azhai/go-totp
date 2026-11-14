@@ -10,7 +10,20 @@ type TOTPSchema struct {
 	AuditLog   *goent.Table[AuditLog]
 	BackupCode *goent.Table[BackupCode]
 	Binding    *goent.Table[Binding]
+	Setting    *goent.Table[Setting]
 	UsedCode   *goent.Table[UsedCode]
+}
+
+// Setting holds deployment-level TOTP configuration in the same SQLite file as
+// the bindings (currently the master key used to encrypt secrets at rest).
+// Keeping it here means no 2FA data has to live in the game database.
+type Setting struct {
+	K string `goe:"pk;not_incr"`
+	V string `goe:"not_null"`
+}
+
+func (*Setting) TableName() string {
+	return "totp_settings"
 }
 
 type Binding struct {

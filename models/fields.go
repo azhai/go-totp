@@ -76,6 +76,24 @@ func FetchBackupCode() goent.FetchFunc {
 	}
 }
 
+func (t *Setting) GetID() int64 { return 0 }
+
+func (t *Setting) SetID(int64) {}
+
+func (t *Setting) UpdatePairs() []goent.Pair {
+	return []goent.Pair{{Key: "v", Value: t.V}}
+}
+
+func (t *Setting) ScanDest() []any {
+	return []any{&t.K, &t.V}
+}
+
+func FetchSetting() goent.FetchFunc {
+	return func(target any) []any {
+		return target.(*Setting).ScanDest()
+	}
+}
+
 func (t *UsedCode) GetID() int64 {
 	return t.ID
 }
